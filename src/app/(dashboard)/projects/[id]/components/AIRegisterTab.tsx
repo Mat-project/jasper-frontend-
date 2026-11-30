@@ -9,6 +9,7 @@ import { useProjectWorkspace } from "../WorkspaceProvider";
 
 export default function AIRegisterTab({ project }: { project: any }) {
   const [jobId, setJobId] = useState<string | null>(null);
+  const [batchJobIds, setBatchJobIds] = useState<string[]>([]);
   const [jobState, setJobState] = useState<any>({ state: "IDLE", job_state: "IDLE" });
   const prevJobState = useRef<any>(null);
 
@@ -19,54 +20,95 @@ export default function AIRegisterTab({ project }: { project: any }) {
   const isUserUploadingRef = useRef(false);
 
   useEffect(() => {
-    if (
-      isUserUploadingRef.current &&
+    const prevWasActive =
       prevJobState.current &&
-      prevJobState.current.job_state !== "Completed" &&
+      prevJobState.current.job_state !== "IDLE" &&
+      (Boolean(prevJobState.current.is_processing) ||
+        !["COMPLETED", "FAILED", "CANCELLED"].includes(
+          (prevJobState.current.job_state || "").toUpperCase()
+        ));
+
+    const nowFinished =
       jobState &&
-      jobState.job_state === "Completed"
-    ) {
+      jobState.job_state !== "IDLE" &&
+      !jobState.is_processing &&
+      ["COMPLETED", "FAILED", "CANCELLED"].includes((jobState.job_state || "").toUpperCase());
+
+    const anyCompleted =
+      jobState?.job_state === "Completed" ||
+      (Array.isArray(jobState?.jobs) &&
+        jobState.jobs.some((j: any) => j.job_state === "Completed"));
+
+    if (isUserUploadingRef.current && prevWasActive && nowFinished) {
       isUserUploadingRef.current = false;
-      window.dispatchEvent(new Event("zip-processing-completed"));
+      if (anyCompleted) {
+        window.dispatchEvent(new Event("zip-processing-completed"));
+      }
     }
     prevJobState.current = jobState;
   }, [jobState]);
 
-  // Fetch status helper — returns IDLE on 404 without throwing console errors
-  const fetchStatus = useCallback(async () => {
-    try {
-      const token = getAccessToken();
-      const baseUrl = getBaseUrl();
-      const res = await fetch(`${baseUrl}/api/v1/projects/${project.id}/processing-status/`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
+  // Fetch status helper — tracks single job or multi-ZIP batch cleanly
+  const fetchStatus = useCallback(
+    async (explicitJobIds?: string[]) => {
+      try {
+        const token = getAccessToken();
+        const baseUrl = getBaseUrl();
+        const idsToQuery =
+          explicitJobIds && explicitJobIds.length > 0 ? explicitJobIds : batchJobIds;
+        const query =
+          idsToQuery.length > 0 ? `?job_ids=${encodeURIComponent(idsToQuery.join(","))}` : "";
+        const res = await fetch(
+          `${baseUrl}/api/v1/projects/${project.id}/processing-status/${query}`,
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          }
+        );
 
-      if (res.status === 404) {
+        if (res.status === 404) {
+          return { state: "IDLE", job_state: "IDLE" };
+        }
+
+        if (res.ok) {
+          const data = await res.json();
+          return data;
+        }
+        return { state: "IDLE", job_state: "IDLE" };
+      } catch {
         return { state: "IDLE", job_state: "IDLE" };
       }
+    },
+    [project.id, batchJobIds]
+  );
 
-      if (res.ok) {
-        const data = await res.json();
-        return data;
-      }
-      return { state: "IDLE", job_state: "IDLE" };
-    } catch (e) {
-      return { state: "IDLE", job_state: "IDLE" };
-    }
-  }, [project.id]);
-
-  // Check for any in-flight or latest job on initial page mount
+  // Check for any in-flight or latest job/batch on initial page mount
   useEffect(() => {
     let isMounted = true;
-    fetchStatus().then((data) => {
+    fetchStatus([]).then((data) => {
       if (!isMounted || !data) return;
       if (data.job_state && data.job_state !== "IDLE") {
         setJobState(data);
         const stateUpper = (data.job_state || "").toUpperCase();
-        if (["INITIALIZING", "UNPACKING", "READING_PDFS", "EXTRACTING_METADATA", "BUILDING_RELATIONSHIPS", "QUEUED"].includes(stateUpper)) {
-          setJobId(data.id || "active");
+        const activeBatch = Boolean(data.is_processing);
+        if (
+          activeBatch ||
+          [
+            "INITIALIZING",
+            "UNPACKING",
+            "VIRUS_SCAN",
+            "READING_PDFS",
+            "OCR",
+            "EXTRACTING_METADATA",
+            "BUILDING_RELATIONSHIPS",
+            "QUEUED",
+          ].includes(stateUpper)
+        ) {
+          if (Array.isArray(data.jobs) && data.jobs.length > 1) {
+            setBatchJobIds(data.jobs.map((j: any) => j.job_id || j.id));
+          }
+          setJobId(data.job_id || data.id || "active");
         }
       }
     });
@@ -75,7 +117,7 @@ export default function AIRegisterTab({ project }: { project: any }) {
     };
   }, [fetchStatus]);
 
-  // Polling effect: ONLY active when jobId is set (starts ONLY after successful ZIP upload)
+  // Polling effect: active while jobId is set, stops only when entire batch reaches terminal state
   useEffect(() => {
     if (!jobId) return;
 
@@ -87,44 +129,48 @@ export default function AIRegisterTab({ project }: { project: any }) {
 
       if (!data || data.state === "IDLE" || data.job_state === "IDLE") {
         setJobState({ state: "IDLE", job_state: "IDLE" });
-        setJobId(null); // Stop polling if job not found / IDLE
+        setJobId(null);
+        setBatchJobIds([]);
         return;
       }
 
       setJobState(data);
       const stateUpper = (data.job_state || "").toUpperCase();
+      const batchStillActive =
+        Boolean(data.is_processing) ||
+        Boolean(data.batch_summary?.is_processing);
 
-      // Stop polling when job reaches terminal state: COMPLETED, FAILED, or CANCELLED
-      if (["COMPLETED", "FAILED", "CANCELLED"].includes(stateUpper)) {
+      if (!batchStillActive && ["COMPLETED", "FAILED", "CANCELLED"].includes(stateUpper)) {
         setJobId(null);
       }
     };
 
-    // Trigger immediate poll upon acquiring jobId, then poll on 3s interval
     poll();
     const intervalId = setInterval(poll, 3000);
 
-    // Clear interval on component unmount or when jobId resets
     return () => {
       isMounted = false;
       clearInterval(intervalId);
     };
   }, [jobId, fetchStatus]);
 
-  // Callback executed ONLY after successful ZIP upload returns a job_id
-  const handleUploadSuccess = (newJobId?: string) => {
-    if (newJobId) {
+  // Callback executed after single or multi-ZIP upload starts processing
+  const handleUploadSuccess = (newJobId?: string, newJobIds?: string[]) => {
+    const ids = newJobIds && newJobIds.length > 0 ? newJobIds : newJobId ? [newJobId] : [];
+    if (ids.length > 0) {
       isUserUploadingRef.current = true;
-      setJobId(newJobId);
+      setBatchJobIds(ids);
+      setJobId(ids[0]);
     }
   };
 
-  // Show processing status if job is active and in progress
   const stateUpper = (jobState?.job_state || "").toUpperCase();
   const isProcessing =
     jobState &&
     jobState.job_state !== "IDLE" &&
-    !["COMPLETED", "FAILED", "CANCELLED"].includes(stateUpper);
+    (Boolean(jobState.is_processing) ||
+      Boolean(jobState.batch_summary?.is_processing) ||
+      !["COMPLETED", "FAILED", "CANCELLED"].includes(stateUpper));
 
   return (
     <div className="space-y-4">
@@ -134,7 +180,9 @@ export default function AIRegisterTab({ project }: { project: any }) {
       <div className="p-6 bg-white rounded-xl border border-gray-200 shadow-sm">
         <div className="mb-6 border-b border-gray-100 pb-4">
           <h2 className="text-xl font-bold text-gray-900">AI Register Automation</h2>
-          <p className="text-slate-500 text-sm mt-1">Upload a ZIP package containing engineering drawings and BBS for automated processing.</p>
+          <p className="text-slate-500 text-sm mt-1">
+            Upload one or multiple ZIP packages containing engineering drawings and BBS for automated processing.
+          </p>
         </div>
 
         {isProcessing ? (
