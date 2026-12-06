@@ -182,12 +182,12 @@ export default function AIRegisterTab({ project }: { project: any }) {
           <div>
             <h2 className="text-xl font-bold text-gray-900">AI Register Automation</h2>
             <p className="text-slate-500 text-sm mt-1">
-              Upload one or multiple ZIP / RAR packages containing engineering drawings and BBS schedules for automated extraction.
+              Upload one or multiple archive packages (ZIP, RAR, TAR, TAR.GZ, 7Z) containing engineering drawings and BBS schedules for automated extraction.
             </p>
           </div>
           <div className="flex items-center gap-2 text-[11px] font-semibold text-slate-600 flex-wrap">
             <span className="px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
-              1. Upload ZIP / RAR
+              1. Upload Archive(s)
             </span>
             <span className="text-slate-300">→</span>
             <span className="px-2.5 py-1 rounded-full bg-slate-50 text-slate-600 border border-slate-200">

@@ -28,18 +28,67 @@ function fileKey(f: File): string {
   return `${f.name}-${f.size}-${f.lastModified}`;
 }
 
+const SUPPORTED_ARCHIVE_EXTS = [
+  ".zip",
+  ".rar",
+  ".7z",
+  ".tar",
+  ".tgz",
+  ".tar.gz",
+  ".tar.bz2",
+  ".tbz2",
+  ".tar.xz",
+  ".txz",
+];
+
+type ArchiveTypeLabel = "ZIP" | "RAR" | "TAR" | "7Z";
+
 function isSupportedArchive(name: string): boolean {
   const lower = (name || "").toLowerCase();
-  return lower.endsWith(".zip") || lower.endsWith(".rar");
+  return SUPPORTED_ARCHIVE_EXTS.some((ext) => lower.endsWith(ext));
 }
 
-function getArchiveTypeLabel(name: string): "RAR" | "ZIP" {
-  return (name || "").toLowerCase().endsWith(".rar") ? "RAR" : "ZIP";
+function getArchiveTypeLabel(name: string): ArchiveTypeLabel {
+  const lower = (name || "").toLowerCase();
+  if (lower.endsWith(".rar")) return "RAR";
+  if (lower.endsWith(".7z")) return "7Z";
+  if (
+    lower.endsWith(".tar") ||
+    lower.endsWith(".tgz") ||
+    lower.endsWith(".tar.gz") ||
+    lower.endsWith(".tar.bz2") ||
+    lower.endsWith(".tbz2") ||
+    lower.endsWith(".tar.xz") ||
+    lower.endsWith(".txz")
+  ) {
+    return "TAR";
+  }
+  return "ZIP";
+}
+
+function getArchiveBadgeClass(type: ArchiveTypeLabel): string {
+  switch (type) {
+    case "RAR":
+      return "bg-purple-50 text-purple-700 border-purple-200";
+    case "TAR":
+      return "bg-amber-50 text-amber-700 border-amber-200";
+    case "7Z":
+      return "bg-emerald-50 text-emerald-700 border-emerald-200";
+    default:
+      return "bg-blue-50 text-blue-700 border-blue-200";
+  }
 }
 
 function getArchiveMimeType(f: File): string {
   if (f.type) return f.type;
-  return f.name.toLowerCase().endsWith(".rar") ? "application/vnd.rar" : "application/zip";
+  const lower = f.name.toLowerCase();
+  if (lower.endsWith(".rar")) return "application/vnd.rar";
+  if (lower.endsWith(".7z")) return "application/x-7z-compressed";
+  if (lower.endsWith(".tar.gz") || lower.endsWith(".tgz")) return "application/gzip";
+  if (lower.endsWith(".tar.bz2") || lower.endsWith(".tbz2")) return "application/x-bzip2";
+  if (lower.endsWith(".tar.xz") || lower.endsWith(".txz")) return "application/x-xz";
+  if (lower.endsWith(".tar")) return "application/x-tar";
+  return "application/zip";
 }
 
 /** Safely converts any error value (string, object, Error) to a displayable string */
@@ -156,7 +205,7 @@ export default function UploadZIP({
 
     for (const f of incomingArr) {
       if (!isSupportedArchive(f.name)) {
-        rejectedNotes.push(`${f.name} (only .zip or .rar supported)`);
+        rejectedNotes.push(`${f.name} (supported: .zip, .rar, .tar, .tar.gz, .tgz, .7z)`);
         continue;
       }
       if (f.size > MAX_FILE_SIZE_BYTES) {
@@ -531,7 +580,7 @@ export default function UploadZIP({
               Step 1 · Where should this upload go?
             </p>
             <span className="text-[11px] font-medium text-slate-500">
-              Choose before dropping your ZIP or RAR files
+              Choose before dropping your archive files
             </span>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -594,15 +643,15 @@ export default function UploadZIP({
         <div className="h-14 w-14 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center mb-3 shadow-sm">
           <UploadCloud className="h-7 w-7" />
         </div>
-        <h3 className="text-lg font-bold text-slate-800">Upload ZIP or RAR Package(s)</h3>
+        <h3 className="text-lg font-bold text-slate-800">Upload Archive Package(s)</h3>
         <p className="text-sm text-slate-500 mb-5 text-center max-w-lg mt-1">
-          Select or drop <strong className="text-slate-700 font-semibold">one or multiple .ZIP / .RAR files</strong> (up to{" "}
+          Select or drop <strong className="text-slate-700 font-semibold">one or multiple .ZIP, .RAR, .TAR, .TAR.GZ, or .7Z files</strong> (up to{" "}
           <strong className="text-slate-700 font-semibold">500 MB</strong> each). Multiple archives process sequentially and combine cleanly into one submission.
         </p>
 
         <input
           type="file"
-          accept=".zip,.rar"
+          accept=".zip,.rar,.7z,.tar,.tgz,.tar.gz,.tar.bz2,.tbz2,.tar.xz,.txz"
           multiple
           onChange={handleFileChange}
           className="hidden"
@@ -616,7 +665,7 @@ export default function UploadZIP({
             className="cursor-pointer bg-white border border-slate-200 px-6 py-2.5 rounded-lg text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50 transition-colors inline-flex items-center gap-2"
           >
             <CloudUpload className="w-4 h-4 text-blue-600" />
-            Select ZIP / RAR File(s) (0MB – 500MB)
+            Select Archive File(s) (0MB – 500MB)
           </label>
         ) : (
           <div className="flex flex-col items-center gap-4 w-full max-w-xl">
@@ -636,11 +685,7 @@ export default function UploadZIP({
                         #{idx + 1}
                       </span>
                       <span
-                        className={`text-[10px] font-bold px-1.5 py-0.5 rounded border shrink-0 ${
-                          arcType === "RAR"
-                            ? "bg-purple-50 text-purple-700 border-purple-200"
-                            : "bg-blue-50 text-blue-700 border-blue-200"
-                        }`}
+                        className={`text-[10px] font-bold px-1.5 py-0.5 rounded border shrink-0 ${getArchiveBadgeClass(arcType)}`}
                       >
                         {arcType}
                       </span>
@@ -769,7 +814,7 @@ export default function UploadZIP({
               Uploaded Packages ({uploadedPackages.length})
             </h3>
             <p className="text-xs text-slate-500 mt-0.5">
-              Review previously uploaded ZIP/RAR files, extracted counts, and safely remove mistaken draft uploads.
+              Review previously uploaded archive files (ZIP, RAR, TAR, 7Z), extracted counts, and safely remove mistaken draft uploads.
             </p>
           </div>
         </div>
@@ -799,7 +844,7 @@ export default function UploadZIP({
           </div>
         ) : uploadedPackages.length === 0 ? (
           <div className="p-6 text-center text-xs text-slate-400">
-            No ZIP or RAR packages uploaded for this project yet.
+            No archive packages uploaded for this project yet.
           </div>
         ) : (
           <div className="divide-y divide-slate-100">
@@ -821,11 +866,7 @@ export default function UploadZIP({
                         {pkg.submission_no || "SUB-—"}
                       </span>
                       <span
-                        className={`text-[10px] font-bold px-1.5 py-0.5 rounded border ${
-                          arcType === "RAR"
-                            ? "bg-purple-50 text-purple-700 border-purple-200"
-                            : "bg-blue-50 text-blue-700 border-blue-200"
-                        }`}
+                        className={`text-[10px] font-bold px-1.5 py-0.5 rounded border ${getArchiveBadgeClass(arcType)}`}
                       >
                         {arcType}
                       </span>
