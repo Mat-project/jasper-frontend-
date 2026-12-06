@@ -217,11 +217,11 @@ function ProjectDetailsContent({
   };
 
   const tabs = [
-    { id: "Extraction", label: "Upload & Extract" },
-    { id: "Relationships", label: "Pending Relationships" },
-    { id: "Transmittals", label: "Email Transmittals" },
-    { id: "Review", label: "Register Review" },
-    { id: "Revisions", label: "Revision History" }
+    { id: "Extraction", label: "1. Upload Files" },
+    { id: "Relationships", label: "2. Match Drawings & BBS" },
+    { id: "Review", label: "3. Check Register" },
+    { id: "Transmittals", label: "4. Send Email" },
+    { id: "Revisions", label: "5. Past Versions" }
   ] as const;
 
   return (
@@ -332,7 +332,9 @@ function ProjectDetailsContent({
 
       {/* Main Content: Conditional Rendering */}
       <div className="min-h-[50vh] pt-4">
-        {activeTab === "Extraction" && <AIRegisterTab project={project} />}
+        {activeTab === "Extraction" && (
+          <AIRegisterTab project={project} onNavigateTab={handleTabChange} />
+        )}
 
         {activeTab === "Relationships" && (
           <RelationshipConfirmation
@@ -365,14 +367,14 @@ function ProjectDetailsContent({
             <div>
               <h3 className="font-bold text-slate-900 text-base">No Register Generated Yet</h3>
               <p className="text-xs text-slate-500 mt-1.5 leading-relaxed">
-                This project does not have a generated register yet. Upload a structural drawing ZIP package to extract details and generate the register.
+                This project does not have a register yet. Upload your drawing and BBS files first to extract details and build the register.
               </p>
             </div>
             <button
               onClick={() => handleTabChange("Extraction")}
               className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold shadow-md transition-colors inline-flex items-center gap-2"
             >
-              Go to Upload & Extract
+              Go to 1. Upload Files
             </button>
           </div>
         ) : null}

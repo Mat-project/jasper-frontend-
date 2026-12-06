@@ -1,15 +1,23 @@
 "use client";
 
 import React, { useState, useEffect, useRef, useCallback } from "react";
+import { CheckCircle2 } from "lucide-react";
 import UploadZIP from "./UploadZIP";
 import ProcessingStatus from "./ProcessingStatus";
 import ActiveSubmissionBanner from "./ActiveSubmissionBanner";
 import { getAccessToken, getBaseUrl } from "@/lib/api/client";
 import { useProjectWorkspace } from "../WorkspaceProvider";
 
-export default function AIRegisterTab({ project }: { project: any }) {
+export default function AIRegisterTab({
+  project,
+  onNavigateTab,
+}: {
+  project: any;
+  onNavigateTab?: (tab: "Extraction" | "Relationships" | "Review" | "Transmittals") => void;
+}) {
   const [jobId, setJobId] = useState<string | null>(null);
   const [batchJobIds, setBatchJobIds] = useState<string[]>([]);
+  const batchJobIdsRef = useRef<string[]>([]);
   const [jobState, setJobState] = useState<any>({ state: "IDLE", job_state: "IDLE" });
   const prevJobState = useRef<any>(null);
 
@@ -18,6 +26,10 @@ export default function AIRegisterTab({ project }: { project: any }) {
   const { workspace } = useProjectWorkspace();
 
   const isUserUploadingRef = useRef(false);
+
+  useEffect(() => {
+    batchJobIdsRef.current = batchJobIds;
+  }, [batchJobIds]);
 
   useEffect(() => {
     const prevWasActive =
@@ -48,14 +60,14 @@ export default function AIRegisterTab({ project }: { project: any }) {
     prevJobState.current = jobState;
   }, [jobState]);
 
-  // Fetch status helper — tracks single job or multi-ZIP batch cleanly
+  // Fetch status helper — tracks single job or multi-file batch without re-creating on batchJobIds updates
   const fetchStatus = useCallback(
     async (explicitJobIds?: string[]) => {
       try {
         const token = getAccessToken();
         const baseUrl = getBaseUrl();
         const idsToQuery =
-          explicitJobIds && explicitJobIds.length > 0 ? explicitJobIds : batchJobIds;
+          explicitJobIds && explicitJobIds.length > 0 ? explicitJobIds : batchJobIdsRef.current;
         const query =
           idsToQuery.length > 0 ? `?job_ids=${encodeURIComponent(idsToQuery.join(","))}` : "";
         const res = await fetch(
@@ -71,23 +83,31 @@ export default function AIRegisterTab({ project }: { project: any }) {
           return { state: "IDLE", job_state: "IDLE" };
         }
 
+        if (res.status === 429 || res.status >= 500) {
+          const retryHeader = Number(res.headers.get("Retry-After") || 0);
+          return {
+            __transientError: true,
+            retryAfterMs: retryHeader > 0 ? retryHeader * 1000 : 8000,
+          };
+        }
+
         if (res.ok) {
           const data = await res.json();
           return data;
         }
-        return { state: "IDLE", job_state: "IDLE" };
+        return { __transientError: true, retryAfterMs: 6000 };
       } catch {
-        return { state: "IDLE", job_state: "IDLE" };
+        return { __transientError: true, retryAfterMs: 6000 };
       }
     },
-    [project.id, batchJobIds]
+    [project.id]
   );
 
-  // Check for any in-flight or latest job/batch on initial page mount
+  // Check for any in-flight or latest job/batch once on page mount
   useEffect(() => {
     let isMounted = true;
     fetchStatus([]).then((data) => {
-      if (!isMounted || !data) return;
+      if (!isMounted || !data || data.__transientError) return;
       if (data.job_state && data.job_state !== "IDLE") {
         setJobState(data);
         const stateUpper = (data.job_state || "").toUpperCase();
@@ -106,7 +126,9 @@ export default function AIRegisterTab({ project }: { project: any }) {
           ].includes(stateUpper)
         ) {
           if (Array.isArray(data.jobs) && data.jobs.length > 1) {
-            setBatchJobIds(data.jobs.map((j: any) => j.job_id || j.id));
+            const ids = data.jobs.map((j: any) => j.job_id || j.id);
+            batchJobIdsRef.current = ids;
+            setBatchJobIds(ids);
           }
           setJobId(data.job_id || data.id || "active");
         }
@@ -117,19 +139,39 @@ export default function AIRegisterTab({ project }: { project: any }) {
     };
   }, [fetchStatus]);
 
-  // Polling effect: active while jobId is set, stops only when entire batch reaches terminal state
+  // Sequential polling effect with automatic 429/error backoff & visibility pause
   useEffect(() => {
     if (!jobId) return;
 
     let isMounted = true;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+
+    const scheduleNext = (delayMs: number) => {
+      if (!isMounted) return;
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(poll, delayMs);
+    };
 
     const poll = async () => {
+      if (!isMounted) return;
+      if (typeof document !== "undefined" && document.visibilityState === "hidden") {
+        scheduleNext(3000);
+        return;
+      }
+
       const data = await fetchStatus();
       if (!isMounted) return;
+
+      // Never wipe progress or stop polling on temporary 429 / network errors — back off cleanly
+      if (data?.__transientError) {
+        scheduleNext(data.retryAfterMs || 8000);
+        return;
+      }
 
       if (!data || data.state === "IDLE" || data.job_state === "IDLE") {
         setJobState({ state: "IDLE", job_state: "IDLE" });
         setJobId(null);
+        batchJobIdsRef.current = [];
         setBatchJobIds([]);
         return;
       }
@@ -142,23 +184,34 @@ export default function AIRegisterTab({ project }: { project: any }) {
 
       if (!batchStillActive && ["COMPLETED", "FAILED", "CANCELLED"].includes(stateUpper)) {
         setJobId(null);
+        return;
       }
+
+      scheduleNext(3000);
     };
 
+    const handleVisibility = () => {
+      if (document.visibilityState === "visible") {
+        poll();
+      }
+    };
+    document.addEventListener("visibilitychange", handleVisibility);
+
     poll();
-    const intervalId = setInterval(poll, 3000);
 
     return () => {
       isMounted = false;
-      clearInterval(intervalId);
+      if (timer) clearTimeout(timer);
+      document.removeEventListener("visibilitychange", handleVisibility);
     };
   }, [jobId, fetchStatus]);
 
-  // Callback executed after single or multi-ZIP upload starts processing
+  // Callback executed after single or multi-file upload starts processing
   const handleUploadSuccess = (newJobId?: string, newJobIds?: string[]) => {
     const ids = newJobIds && newJobIds.length > 0 ? newJobIds : newJobId ? [newJobId] : [];
     if (ids.length > 0) {
       isUserUploadingRef.current = true;
+      batchJobIdsRef.current = ids;
       setBatchJobIds(ids);
       setJobId(ids[0]);
     }
@@ -172,6 +225,11 @@ export default function AIRegisterTab({ project }: { project: any }) {
       Boolean(jobState.batch_summary?.is_processing) ||
       !["COMPLETED", "FAILED", "CANCELLED"].includes(stateUpper));
 
+  const uploadStepDone = Boolean(
+    !isProcessing &&
+      (jobState?.job_state === "Completed" || Boolean(workspace?.active_submission))
+  );
+
   return (
     <div className="space-y-4">
       {/* Active Submission banner — shared across all tabs */}
@@ -180,27 +238,46 @@ export default function AIRegisterTab({ project }: { project: any }) {
       <div className="p-6 bg-white rounded-xl border border-gray-200 shadow-sm">
         <div className="mb-6 border-b border-gray-100 pb-4 space-y-3">
           <div>
-            <h2 className="text-xl font-bold text-gray-900">AI Register Automation</h2>
+            <h2 className="text-xl font-bold text-gray-900">Upload Drawings &amp; BBS</h2>
             <p className="text-slate-500 text-sm mt-1">
-              Upload one or multiple archive packages (ZIP, RAR, TAR, TAR.GZ, 7Z) containing engineering drawings and BBS schedules for automated extraction.
+              Add one or more compressed files (.zip, .rar, .tar, .tar.gz, .7z) with your engineering drawings and BBS sheets.
             </p>
           </div>
           <div className="flex items-center gap-2 text-[11px] font-semibold text-slate-600 flex-wrap">
-            <span className="px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
-              1. Upload Archive(s)
+            <span
+              className={`px-2.5 py-1 rounded-full border inline-flex items-center gap-1 ${
+                uploadStepDone
+                  ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                  : "bg-blue-50 text-blue-700 border-blue-200"
+              }`}
+            >
+              {uploadStepDone && <CheckCircle2 className="w-3 h-3" />}
+              1. Upload Files{uploadStepDone ? " · Done" : ""}
             </span>
             <span className="text-slate-300">→</span>
-            <span className="px-2.5 py-1 rounded-full bg-slate-50 text-slate-600 border border-slate-200">
-              2. Confirm Drawing Links
-            </span>
+            <button
+              type="button"
+              onClick={() => onNavigateTab?.("Relationships")}
+              className="px-2.5 py-1 rounded-full bg-slate-50 hover:bg-blue-50 text-slate-600 hover:text-blue-700 border border-slate-200 transition-colors cursor-pointer"
+            >
+              2. Match Drawings &amp; BBS
+            </button>
             <span className="text-slate-300">→</span>
-            <span className="px-2.5 py-1 rounded-full bg-slate-50 text-slate-600 border border-slate-200">
-              3. Review Register
-            </span>
+            <button
+              type="button"
+              onClick={() => onNavigateTab?.("Review")}
+              className="px-2.5 py-1 rounded-full bg-slate-50 hover:bg-blue-50 text-slate-600 hover:text-blue-700 border border-slate-200 transition-colors cursor-pointer"
+            >
+              3. Check Register
+            </button>
             <span className="text-slate-300">→</span>
-            <span className="px-2.5 py-1 rounded-full bg-slate-50 text-slate-600 border border-slate-200">
+            <button
+              type="button"
+              onClick={() => onNavigateTab?.("Transmittals")}
+              className="px-2.5 py-1 rounded-full bg-slate-50 hover:bg-blue-50 text-slate-600 hover:text-blue-700 border border-slate-200 transition-colors cursor-pointer"
+            >
               4. Send Email
-            </span>
+            </button>
           </div>
         </div>
 
@@ -211,6 +288,7 @@ export default function AIRegisterTab({ project }: { project: any }) {
             project={project}
             onUploadSuccess={handleUploadSuccess}
             lastJob={jobState}
+            onContinueNext={() => onNavigateTab?.("Relationships")}
           />
         )}
       </div>

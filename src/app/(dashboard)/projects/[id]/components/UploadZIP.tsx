@@ -16,6 +16,7 @@ import {
   RotateCcw,
   FileText,
   Scale,
+  ArrowRight,
 } from "lucide-react";
 import apiClient, { extractErrorMessage, getBaseUrl } from "@/lib/api/client";
 import { dispatchApiError } from "@/components/DiagnosticErrorModal";
@@ -138,10 +139,12 @@ export default function UploadZIP({
   project,
   onUploadSuccess,
   lastJob,
+  onContinueNext,
 }: {
   project: any;
   onUploadSuccess: (jobId?: string, jobIds?: string[]) => void;
   lastJob: any;
+  onContinueNext?: () => void;
 }) {
   const [files, setFiles] = useState<File[]>([]);
   const [isDragOver, setIsDragOver] = useState(false);
@@ -536,24 +539,36 @@ export default function UploadZIP({
     <div className="space-y-6">
       {/* Last job / batch: Completed banner */}
       {lastJob?.job_state === "Completed" && !lastJob?.is_processing && (
-        <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 p-4 rounded-lg flex items-center gap-3">
-          <CheckCircle2 className="h-5 w-5 text-emerald-600 shrink-0" />
-          <div>
-            <p className="font-semibold text-sm">
-              {batchSummary && batchSummary.total > 1
-                ? `Last Batch Completed (${batchSummary.completed}/${batchSummary.total} packages in ${batchSummary.submission_no})`
-                : "Last Processing Job Completed"}
-            </p>
-            <p className="text-xs text-emerald-700 mt-1">
-              {batchSummary && batchSummary.total > 1
-                ? `Latest package "${lastJob.filename}" finished on ${
-                    lastJob.completed_at ? new Date(lastJob.completed_at).toLocaleString() : "—"
-                  }.`
-                : `Package "${lastJob.filename}" was processed on ${
-                    lastJob.completed_at ? new Date(lastJob.completed_at).toLocaleString() : "—"
-                  }.`}
-            </p>
+        <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 p-4 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-start gap-3">
+            <CheckCircle2 className="h-5 w-5 text-emerald-600 shrink-0 mt-0.5" />
+            <div>
+              <p className="font-semibold text-sm">
+                {batchSummary && batchSummary.total > 1
+                  ? `Files Ready (${batchSummary.completed}/${batchSummary.total} files in ${batchSummary.submission_no})`
+                  : "Files Ready"}
+              </p>
+              <p className="text-xs text-emerald-700 mt-1">
+                {batchSummary && batchSummary.total > 1
+                  ? `Latest file "${lastJob.filename}" finished on ${
+                      lastJob.completed_at ? new Date(lastJob.completed_at).toLocaleString() : "—"
+                    }.`
+                  : `File "${lastJob.filename}" finished on ${
+                      lastJob.completed_at ? new Date(lastJob.completed_at).toLocaleString() : "—"
+                    }.`}
+              </p>
+            </div>
           </div>
+          {onContinueNext && (
+            <button
+              type="button"
+              onClick={onContinueNext}
+              className="shrink-0 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg shadow-xs inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+            >
+              Continue to Step 2: Match Drawings &amp; BBS
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          )}
         </div>
       )}
 
@@ -577,10 +592,10 @@ export default function UploadZIP({
         <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2.5">
           <div className="flex items-center justify-between flex-wrap gap-2">
             <p className="text-xs font-bold uppercase tracking-wider text-slate-600">
-              Step 1 · Where should this upload go?
+              Where should these files be added?
             </p>
             <span className="text-[11px] font-medium text-slate-500">
-              Choose before dropping your archive files
+              Pick one before choosing files
             </span>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -597,10 +612,10 @@ export default function UploadZIP({
               <FolderInput className="w-5 h-5 text-blue-600 shrink-0" />
               <div>
                 <p className="text-xs font-bold leading-tight">
-                  Add to Draft {activeSubmissionNo}
+                  Add to Current Folder ({activeSubmissionNo})
                 </p>
                 <p className="text-[11px] text-slate-500 leading-tight mt-0.5">
-                  Combines into the current open submission &amp; single email
+                  Combines into your open draft and sends in one email
                 </p>
               </div>
             </button>
@@ -616,9 +631,9 @@ export default function UploadZIP({
             >
               <PlusCircle className="w-5 h-5 text-slate-600 shrink-0" />
               <div>
-                <p className="text-xs font-bold leading-tight">Start New Submission</p>
+                <p className="text-xs font-bold leading-tight">Start a New Folder</p>
                 <p className="text-[11px] text-slate-500 leading-tight mt-0.5">
-                  Creates the next SUB sequence for separate dispatch
+                  Creates a new submission number for a separate email
                 </p>
               </div>
             </button>
@@ -643,10 +658,10 @@ export default function UploadZIP({
         <div className="h-14 w-14 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center mb-3 shadow-sm">
           <UploadCloud className="h-7 w-7" />
         </div>
-        <h3 className="text-lg font-bold text-slate-800">Upload Archive Package(s)</h3>
+        <h3 className="text-lg font-bold text-slate-800">Drop Your Files Here</h3>
         <p className="text-sm text-slate-500 mb-5 text-center max-w-lg mt-1">
-          Select or drop <strong className="text-slate-700 font-semibold">one or multiple .ZIP, .RAR, .TAR, .TAR.GZ, or .7Z files</strong> (up to{" "}
-          <strong className="text-slate-700 font-semibold">500 MB</strong> each). Multiple archives process sequentially and combine cleanly into one submission.
+          Supports <strong className="text-slate-700 font-semibold">ZIP, RAR, TAR, TAR.GZ, and 7Z</strong> files (up to{" "}
+          <strong className="text-slate-700 font-semibold">500 MB</strong> per file). Multiple files are processed in order into one folder.
         </p>
 
         <input
@@ -665,7 +680,7 @@ export default function UploadZIP({
             className="cursor-pointer bg-white border border-slate-200 px-6 py-2.5 rounded-lg text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50 transition-colors inline-flex items-center gap-2"
           >
             <CloudUpload className="w-4 h-4 text-blue-600" />
-            Select Archive File(s) (0MB – 500MB)
+            Choose Files from Computer
           </label>
         ) : (
           <div className="flex flex-col items-center gap-4 w-full max-w-xl">
@@ -788,10 +803,10 @@ export default function UploadZIP({
                   <div className="animate-spin h-4 w-4 border-2 border-white border-t-transparent rounded-full" />
                 )}
                 {uploading
-                  ? "Uploading Batch..."
+                  ? "Uploading Files..."
                   : files.length > 1
-                  ? `Start Processing (${files.length} Packages)`
-                  : "Start Processing"}
+                  ? `Upload & Extract (${files.length} Files)`
+                  : "Upload & Extract"}
               </button>
             </div>
           </div>
@@ -811,10 +826,10 @@ export default function UploadZIP({
           <div>
             <h3 className="text-sm font-bold text-slate-800 flex items-center gap-2">
               <FileArchive className="w-4 h-4 text-blue-600" />
-              Uploaded Packages ({uploadedPackages.length})
+              Uploaded Files ({uploadedPackages.length})
             </h3>
             <p className="text-xs text-slate-500 mt-0.5">
-              Review previously uploaded archive files (ZIP, RAR, TAR, 7Z), extracted counts, and safely remove mistaken draft uploads.
+              See all uploaded files, extracted counts, and delete any wrong draft upload.
             </p>
           </div>
         </div>
@@ -840,11 +855,11 @@ export default function UploadZIP({
 
         {loadingPackages ? (
           <div className="p-6 text-center text-xs text-slate-400 flex items-center justify-center gap-2">
-            <Loader2 className="w-4 h-4 animate-spin" /> Loading uploaded packages...
+            <Loader2 className="w-4 h-4 animate-spin" /> Loading uploaded files...
           </div>
         ) : uploadedPackages.length === 0 ? (
           <div className="p-6 text-center text-xs text-slate-400">
-            No archive packages uploaded for this project yet.
+            No files uploaded for this project yet.
           </div>
         ) : (
           <div className="divide-y divide-slate-100">
@@ -906,7 +921,7 @@ export default function UploadZIP({
                     {/* Processing status pill */}
                     {jState === "Completed" ? (
                       <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                        <CheckCircle2 className="w-3 h-3" /> Extracted
+                        <CheckCircle2 className="w-3 h-3" /> Ready
                       </span>
                     ) : jState === "Failed" ? (
                       <button
@@ -929,14 +944,14 @@ export default function UploadZIP({
                     {isSent ? (
                       <span
                         className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200"
-                        title={`Transmittal sent (${pkg.mail_number || "Closed"})`}
+                        title={`Email sent (${pkg.mail_number || "Closed"})`}
                       >
                         <Lock className="w-3 h-3 text-slate-500" />
-                        Sent{pkg.mail_number ? ` · ${pkg.mail_number}` : ""}
+                        Already Sent{pkg.mail_number ? ` · ${pkg.mail_number}` : ""}
                       </span>
                     ) : (
                       <span className="px-2 py-1 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">
-                        Draft
+                        Not Sent
                       </span>
                     )}
 
@@ -947,8 +962,8 @@ export default function UploadZIP({
                       onClick={() => setPackageToDelete(pkg)}
                       title={
                         canDelete
-                          ? "Delete package and clean register / relationship data"
-                          : "Cannot delete — transmittal already dispatched to client"
+                          ? "Delete this upload and remove its drawings/BBS from register"
+                          : "Cannot delete after email is sent"
                       }
                       className={`p-1.5 rounded-lg border transition-colors ${
                         canDelete
@@ -979,18 +994,18 @@ export default function UploadZIP({
                 <Trash2 className="w-5 h-5" />
               </div>
               <div>
-                <h4 className="text-base font-bold text-slate-900">Delete Uploaded Package?</h4>
+                <h4 className="text-base font-bold text-slate-900">Delete Uploaded File?</h4>
                 <p className="text-xs text-slate-500 mt-1">
-                  Package <span className="font-semibold text-slate-700">{packageToDelete.original_filename}</span> ({packageToDelete.submission_no})
+                  File <span className="font-semibold text-slate-700">{packageToDelete.original_filename}</span> ({packageToDelete.submission_no})
                 </p>
               </div>
             </div>
 
             <div className="bg-red-50/70 border border-red-200 rounded-xl p-3.5 text-xs text-red-900 space-y-1">
-              <p className="font-semibold">This will cleanly remove:</p>
-              <p>• Extracted drawings, BBS schedules &amp; pending/confirmed relationships</p>
-              <p>• Any rows from this package in Register Review &amp; Excel Export</p>
-              <p>• Draft transmittal entries &amp; stored cloud archive</p>
+              <p className="font-semibold">This will remove:</p>
+              <p>• Extracted drawings, BBS files, and drawing links</p>
+              <p>• Rows from this file in Check Register &amp; Excel Export</p>
+              <p>• Draft email attachments &amp; stored file</p>
             </div>
 
             <div className="flex items-center justify-end gap-2.5 pt-1">
@@ -1009,7 +1024,7 @@ export default function UploadZIP({
                 className="px-4 py-2 text-xs font-bold text-white bg-red-600 hover:bg-red-700 rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
               >
                 {deletingId ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
-                {deletingId ? "Deleting..." : "Delete Package"}
+                {deletingId ? "Deleting..." : "Delete File"}
               </button>
             </div>
           </div>

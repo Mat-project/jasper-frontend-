@@ -631,9 +631,9 @@ export default function RelationshipConfirmation({
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h3 className="text-xl font-bold text-gray-900">Relationship Confirmation</h3>
+          <h3 className="text-xl font-bold text-gray-900">Match Drawings &amp; BBS</h3>
           <p className="text-sm text-slate-500 mt-1">
-            Review AI-matched Drawing sheets and BBS files, or confirm Standalone Drawings before generating the Register.
+            Check that each drawing is linked to the right BBS file before building your register.
           </p>
         </div>
 
@@ -662,7 +662,7 @@ export default function RelationshipConfirmation({
 
       {/* Submission Selector Dropdown */}
       <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 flex flex-col gap-2">
-        <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">Select Submission (ZIP Batch)</label>
+        <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">Select Submission Folder</label>
         <select
           value={selectedGroup ? selectedGroup.primaryId : selectedSubmission}
           onChange={(e) => setSelectedSubmission(e.target.value)}
@@ -707,7 +707,7 @@ export default function RelationshipConfirmation({
               className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-bold rounded-lg transition-colors flex items-center gap-1.5 shadow-xs"
             >
               <Zap className="h-3.5 w-3.5" />
-              Confirm {highConf.length} High Conf (≥90%)
+              Confirm {highConf.length} Best Matches (≥90%)
             </button>
           )}
 
@@ -718,7 +718,7 @@ export default function RelationshipConfirmation({
               className="px-3.5 py-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white text-xs font-bold rounded-lg transition-colors flex items-center gap-1.5 shadow-xs"
             >
               <FileText className="h-3.5 w-3.5" />
-              Confirm {pendingStandalone.length} Standalone Drawings
+              Confirm {pendingStandalone.length} Drawings (No BBS)
             </button>
           )}
         </div>
@@ -803,11 +803,11 @@ export default function RelationshipConfirmation({
         }`}
       >
         <div>
-          <p className="text-sm font-semibold text-slate-700">Ready to dispatch Transmittal?</p>
+          <p className="text-sm font-semibold text-slate-700">Ready to Create Register?</p>
           <p className="text-xs text-slate-400 mt-0.5">
             {pending.length > 0
-              ? `${pending.length} item(s) pending review. Confirm or reject to prepare transmittal.`
-              : "All drawing pairings reviewed. Click Send to compile the register and proceed directly to email dispatch."}
+              ? `${pending.length} item(s) still need approval above before moving to email.`
+              : "All items are checked. Click below to create the register and go to Send Email."}
           </p>
         </div>
         <button
@@ -816,7 +816,7 @@ export default function RelationshipConfirmation({
           className="px-6 py-2.5 bg-brand-500 hover:bg-brand-600 text-white text-sm font-bold rounded-lg disabled:opacity-50 disabled:cursor-not-allowed transition-colors shadow-sm flex items-center gap-2"
         >
           {generating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-          {generating ? "Preparing..." : "Send"}
+          {generating ? "Creating Register..." : "Create Register & Continue →"}
         </button>
       </div>
       </div>

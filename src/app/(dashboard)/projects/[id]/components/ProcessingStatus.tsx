@@ -35,12 +35,12 @@ export default function ProcessingStatus({ jobState }: { jobState: any }) {
     : progress_percentage;
 
   const steps = [
-    { name: "Unpacking", icon: Search },
-    { name: "Virus_Scan", icon: ShieldCheck },
-    { name: "Reading_PDFs", icon: FileText },
-    { name: "OCR", icon: Search },
-    { name: "Extracting_Metadata", icon: Cpu },
-    { name: "Building_Relationships", icon: Network },
+    { name: "Unpacking", label: "Opening Files", icon: Search },
+    { name: "Virus_Scan", label: "Safety Check", icon: ShieldCheck },
+    { name: "Reading_PDFs", label: "Reading PDFs", icon: FileText },
+    { name: "OCR", label: "Scanning Text", icon: Search },
+    { name: "Extracting_Metadata", label: "Reading Details", icon: Cpu },
+    { name: "Building_Relationships", label: "Matching Files", icon: Network },
   ];
 
   const getStepStatus = (stepName: string) => {
@@ -114,7 +114,7 @@ export default function ProcessingStatus({ jobState }: { jobState: any }) {
       <div className="text-center space-y-2">
         <div className="flex items-center justify-center gap-2">
           <h3 className="text-2xl font-bold text-gray-900">
-            {isMultiBatch ? "Processing Multi-ZIP Batch" : "Processing Package"}
+            {isMultiBatch ? "Processing Uploaded Files" : "Processing Your File"}
           </h3>
           {isMultiBatch && batch_summary?.submission_no && (
             <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
@@ -124,7 +124,7 @@ export default function ProcessingStatus({ jobState }: { jobState: any }) {
         </div>
         <p className="text-slate-500 font-medium">
           {isMultiBatch
-            ? `Completed ${batch_summary?.completed ?? 0} of ${batch_summary?.total ?? jobs.length} ZIPs · Current: ${filename}`
+            ? `Finished ${batch_summary?.completed ?? 0} of ${batch_summary?.total ?? jobs.length} files · Working on: ${filename}`
             : filename}
         </p>
       </div>
@@ -172,7 +172,7 @@ export default function ProcessingStatus({ jobState }: { jobState: any }) {
                   <Icon className="h-5 w-5" />
                 </div>
                 <span className="text-sm font-semibold text-center">
-                  {step.name.replace(/_/g, " ")}
+                  {step.label}
                 </span>
                 {status === "active" && (
                   <span className="text-xs animate-pulse">Processing...</span>
