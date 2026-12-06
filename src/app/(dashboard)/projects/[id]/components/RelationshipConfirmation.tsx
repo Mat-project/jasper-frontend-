@@ -803,11 +803,11 @@ export default function RelationshipConfirmation({
         }`}
       >
         <div>
-          <p className="text-sm font-semibold text-slate-700">Ready to Create Register?</p>
+          <p className="text-sm font-semibold text-slate-700">Ready to Send?</p>
           <p className="text-xs text-slate-400 mt-0.5">
             {pending.length > 0
               ? `${pending.length} item(s) still need approval above before moving to email.`
-              : "All items are checked. Click below to create the register and go to Send Email."}
+              : "All items are checked. Click Send to build the register and go to Send Email."}
           </p>
         </div>
         <button
@@ -816,7 +816,7 @@ export default function RelationshipConfirmation({
           className="px-6 py-2.5 bg-brand-500 hover:bg-brand-600 text-white text-sm font-bold rounded-lg disabled:opacity-50 disabled:cursor-not-allowed transition-colors shadow-sm flex items-center gap-2"
         >
           {generating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-          {generating ? "Creating Register..." : "Create Register & Continue →"}
+          {generating ? "Preparing..." : "Send"}
         </button>
       </div>
       </div>

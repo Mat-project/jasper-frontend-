@@ -577,7 +577,7 @@ export default function RegisterReview({
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h3 className="text-xl font-bold text-gray-900 flex items-center gap-2 flex-wrap">
-            Register Review
+            Check Register
             <span className="text-slate-400 font-normal text-base">v{register.version_number}</span>
             {regState?.is_approved ? (
               <span className="text-xs bg-emerald-50 text-emerald-700 px-2.5 py-0.5 rounded-full border border-emerald-200 font-bold flex items-center gap-1">
@@ -627,7 +627,7 @@ export default function RegisterReview({
               title="Optional quality check stamp"
             >
               <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
-              Mark Verified
+              Approve Register
             </button>
           )}
 

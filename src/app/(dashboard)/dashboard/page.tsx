@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { useAuth } from "@/lib/auth/context";
 import { getAdminDashboard, getManagerDashboard, getEmployeeDashboard } from "@/lib/api/dashboard";
-import { Users, FolderKanban, Factory, Clock, AlertCircle, TrendingUp, DollarSign, Activity, FileText, CheckCircle } from "lucide-react";
+import { Users, FolderKanban, Clock, AlertCircle, FileText, CheckCircle, ArrowRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
 
@@ -85,21 +85,20 @@ export default function DashboardPage() {
 
   // Render Admin Dashboard
   if (isAdminRole() && dashboardData) {
-    const { kpis, production_summary, billing_summary, charts } = dashboardData;
+    const { kpis } = dashboardData;
     return (
       <div className="space-y-6">
         <div>
           <h1 className="text-3xl font-extrabold text-foreground tracking-tight">Admin Console</h1>
-          <p className="text-sm text-muted-foreground mt-1">Centralized operational health, Detailing summaries & Billing status.</p>
+          <p className="text-sm text-muted-foreground mt-1">Overview of active team members, projects, and quick shortcuts.</p>
         </div>
 
         {/* KPIs */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {[
             { label: "Total Team Staff", value: kpis.total_employees ?? 0, icon: Users, color: "text-brand-400 bg-brand-500/10" },
             { label: "Active Projects", value: kpis.active_projects ?? 0, icon: FolderKanban, color: "text-emerald-400 bg-emerald-500/10" },
-            { label: "Total Submissions", value: kpis.total_submissions ?? kpis.active_projects ?? 0, icon: FileText, color: "text-purple-400 bg-purple-500/10" },
-            { label: "Approvals Pending", value: kpis.pending_approvals?.total ?? 0, icon: AlertCircle, color: "text-amber-400 bg-amber-500/10" },
+            { label: "System Status", value: "Online", icon: CheckCircle, color: "text-purple-400 bg-purple-500/10" },
           ].map((card, idx) => (
             <div key={idx} className="rounded-xl border border-border bg-card/60 backdrop-blur-md p-5 shadow-sm hover:shadow-md hover:translate-y-[-2px] transition-all duration-200 flex items-center justify-between">
               <div>
@@ -113,88 +112,40 @@ export default function DashboardPage() {
           ))}
         </div>
 
-        {/* Main Sections */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div className="lg:col-span-2 space-y-6">
-            {/* Chart */}
-            <div className="bg-card border border-border rounded-xl p-5 space-y-4">
-              <div className="flex items-center justify-between pb-3 border-b border-border">
-                <div className="flex items-center gap-2">
-                  <TrendingUp className="text-brand-400 h-5 w-5" />
-                  <h3 className="text-sm font-bold text-foreground">Monthly Detailing Production (Tonnage)</h3>
-                </div>
-              </div>
-              <div className="relative h-48 w-full flex items-end justify-between pt-6 border-b border-border/80">
-                {(charts?.monthly_production || []).map((d: any, i: number) => {
-                  const maxTons = Math.max(...(charts?.monthly_production || []).map((x: any) => x.tonnage), 10);
-                  const heightPercent = Math.min((d.tonnage / maxTons) * 80, 80);
-                  return (
-                    <div key={i} className="flex flex-col items-center gap-1.5 flex-1 relative group">
-                      <div className="absolute -top-7 opacity-0 group-hover:opacity-100 transition-opacity bg-slate-800 text-[10px] text-white px-2 py-0.5 rounded shadow whitespace-nowrap">{d.tonnage} MT</div>
-                      <div style={{ height: `${heightPercent || 5}%` }} className="w-8 bg-gradient-to-t from-brand-600 to-brand-400 rounded-t group-hover:from-brand-500 group-hover:to-brand-300 transition-all duration-150" />
-                      <span className="text-[10px] text-muted-foreground font-mono mt-1 rotate-12">{d.month.slice(0, 3)}</span>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Summaries */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="bg-card border border-border rounded-xl p-5 space-y-3">
-                <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Production Output (Current Month)</h4>
-                <div className="flex items-center justify-between">
-                  <div>
-                    <span className="text-2xl font-bold text-foreground">{production_summary?.total_tonnage ?? 0} MT</span>
-                    <p className="text-[11px] text-muted-foreground">Total Tonnage Approved</p>
-                  </div>
-                  <div className="h-10 w-10 rounded-full bg-emerald-500/10 flex items-center justify-center">
-                    <Factory className="text-emerald-400 h-5 w-5" />
-                  </div>
-                </div>
-              </div>
-              <div className="bg-card border border-border rounded-xl p-5 space-y-3">
-                <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">System Operational Health</h4>
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <span className="text-xl font-bold text-emerald-400">100%</span>
-                    <p className="text-[10px] text-muted-foreground">API Status</p>
-                  </div>
-                  <div>
-                    <span className="text-xl font-bold text-brand-400">Active</span>
-                    <p className="text-[10px] text-muted-foreground">AI Engine</p>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Quick Actions */}
-          <div className="bg-card border border-border rounded-xl p-5 space-y-4">
-            <h3 className="text-sm font-bold text-foreground">Operational Actions</h3>
-            <div className="space-y-3">
-              <Link href="/projects" className="flex items-center gap-3 p-3 rounded-lg border border-border bg-slate-500/5 hover:bg-slate-500/10 transition-colors">
+        {/* Quick Actions */}
+        <div className="bg-card border border-border rounded-xl p-5 space-y-4">
+          <h3 className="text-sm font-bold text-foreground">Quick Actions</h3>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <Link href="/projects" className="flex items-center justify-between p-4 rounded-lg border border-border bg-slate-500/5 hover:bg-slate-500/10 transition-colors">
+              <div className="flex items-center gap-3">
                 <FolderKanban className="text-brand-400 h-5 w-5" />
                 <div>
                   <div className="text-xs font-bold">Projects Workspace</div>
-                  <span className="text-[10px] text-muted-foreground">Upload ZIPs & review registers</span>
+                  <span className="text-[10px] text-muted-foreground">Upload files, match BBS &amp; send email</span>
                 </div>
-              </Link>
-              <Link href="/admin/settings" className="flex items-center gap-3 p-3 rounded-lg border border-border bg-slate-500/5 hover:bg-slate-500/10 transition-colors">
-                <DollarSign className="text-purple-400 h-5 w-5" />
+              </div>
+              <ArrowRight className="h-4 w-4 text-muted-foreground" />
+            </Link>
+            <Link href="/masters/employees" className="flex items-center justify-between p-4 rounded-lg border border-border bg-slate-500/5 hover:bg-slate-500/10 transition-colors">
+              <div className="flex items-center gap-3">
+                <Users className="text-emerald-400 h-5 w-5" />
                 <div>
-                  <div className="text-xs font-bold">Manage System Settings</div>
-                  <span className="text-[10px] text-muted-foreground">Configure identity & preferences</span>
+                  <div className="text-xs font-bold">Manage Employees</div>
+                  <span className="text-[10px] text-muted-foreground">Add staff and assign project roles</span>
                 </div>
-              </Link>
-              <Link href="/admin/audit-logs" className="flex items-center gap-3 p-3 rounded-lg border border-border bg-slate-500/5 hover:bg-slate-500/10 transition-colors">
+              </div>
+              <ArrowRight className="h-4 w-4 text-muted-foreground" />
+            </Link>
+            <Link href="/admin/audit-logs" className="flex items-center justify-between p-4 rounded-lg border border-border bg-slate-500/5 hover:bg-slate-500/10 transition-colors">
+              <div className="flex items-center gap-3">
                 <FileText className="text-amber-400 h-5 w-5" />
                 <div>
                   <div className="text-xs font-bold">Audit Trail Logs</div>
-                  <span className="text-[10px] text-muted-foreground">Verify user actions & DB logs</span>
+                  <span className="text-[10px] text-muted-foreground">Check user activity &amp; changes</span>
                 </div>
-              </Link>
-            </div>
+              </div>
+              <ArrowRight className="h-4 w-4 text-muted-foreground" />
+            </Link>
           </div>
         </div>
       </div>
@@ -208,16 +159,15 @@ export default function DashboardPage() {
       <div className="space-y-6">
         <div>
           <h1 className="text-3xl font-extrabold text-foreground tracking-tight">Manager Dashboard</h1>
-          <p className="text-sm text-muted-foreground mt-1">Operation metrics and productivity for assigned project teams.</p>
+          <p className="text-sm text-muted-foreground mt-1">Assigned team overview and quick project shortcuts.</p>
         </div>
 
         {/* KPIs */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {[
-            { label: "Team Members", value: kpis.team_size, icon: Users, color: "text-brand-400 bg-brand-500/10" },
-            { label: "Today Clocked-In", value: kpis.team_present_today, icon: Clock, color: "text-purple-400 bg-purple-500/10" },
-            { label: "Productivity Score", value: kpis.team_productivity_score, icon: Activity, color: "text-emerald-400 bg-emerald-500/10" },
-            { label: "Awaiting Review", value: kpis.pending_production_approvals + kpis.pending_document_approvals, icon: AlertCircle, color: "text-amber-400 bg-amber-500/10" },
+            { label: "Team Members", value: kpis.team_size ?? 0, icon: Users, color: "text-brand-400 bg-brand-500/10" },
+            { label: "Assigned Projects", value: kpis.assigned_projects ?? 0, icon: FolderKanban, color: "text-emerald-400 bg-emerald-500/10" },
+            { label: "Clocked-In Today", value: kpis.team_present_today ?? 0, icon: Clock, color: "text-purple-400 bg-purple-500/10" },
           ].map((card, idx) => (
             <div key={idx} className="rounded-xl border border-border bg-card/60 backdrop-blur-md p-5 shadow-sm hover:shadow-md transition-all duration-200 flex items-center justify-between">
               <div>
@@ -232,48 +182,48 @@ export default function DashboardPage() {
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Team Attendance Rate */}
+          {/* Team Summary */}
           <div className="bg-card border border-border rounded-xl p-5 space-y-4 lg:col-span-2">
             <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
               <CheckCircle className="text-emerald-400 h-5 w-5" />
-              Team Shift Health
+              Team Overview
             </h3>
-            <div className="flex items-center gap-6 py-6">
-              <div className="h-28 w-28 rounded-full border-8 border-purple-500/10 border-t-purple-500 flex items-center justify-center">
-                <span className="text-xl font-bold text-foreground">
+            <div className="flex items-center gap-6 py-4">
+              <div className="h-24 w-24 rounded-full border-8 border-purple-500/10 border-t-purple-500 flex items-center justify-center">
+                <span className="text-lg font-bold text-foreground">
                   {kpis.team_size > 0 ? Math.round((kpis.team_present_today / kpis.team_size) * 100) : 0}%
                 </span>
               </div>
               <div className="space-y-2">
                 <div className="flex items-center gap-2">
                   <div className="h-3 w-3 rounded-full bg-purple-500" />
-                  <span className="text-xs text-muted-foreground">{team_attendance_summary.present} Clocked-In</span>
+                  <span className="text-xs text-muted-foreground">{team_attendance_summary?.present ?? 0} Active Today</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <div className="h-3 w-3 rounded-full bg-slate-700" />
-                  <span className="text-xs text-muted-foreground">{team_attendance_summary.absent} Away</span>
+                  <span className="text-xs text-muted-foreground">{team_attendance_summary?.absent ?? 0} Offline</span>
                 </div>
               </div>
             </div>
           </div>
 
-          {/* Quick Tasks */}
+          {/* Quick Links */}
           <div className="bg-card border border-border rounded-xl p-5 space-y-4">
-            <h3 className="text-sm font-bold text-foreground">Manager Reviews</h3>
+            <h3 className="text-sm font-bold text-foreground">Quick Shortcuts</h3>
             <div className="space-y-3">
-              <Link href="/production/approval" className="flex items-center justify-between p-3 rounded-lg border border-border bg-slate-500/5 hover:bg-slate-500/10 transition-colors">
+              <Link href="/projects" className="flex items-center justify-between p-3 rounded-lg border border-border bg-slate-500/5 hover:bg-slate-500/10 transition-colors">
                 <div>
-                  <div className="text-xs font-bold">Approve Detailing Logs</div>
-                  <span className="text-[10px] text-muted-foreground">{kpis.pending_production_approvals} logs submitted</span>
+                  <div className="text-xs font-bold">Open Projects</div>
+                  <span className="text-[10px] text-muted-foreground">Upload files, match BBS &amp; send email</span>
                 </div>
-                <div className="bg-amber-500/10 text-amber-400 text-xs px-2 py-0.5 rounded border border-amber-500/30">Review</div>
+                <ArrowRight className="h-4 w-4 text-muted-foreground" />
               </Link>
-              <Link href="/documents" className="flex items-center justify-between p-3 rounded-lg border border-border bg-slate-500/5 hover:bg-slate-500/10 transition-colors">
+              <Link href="/masters/employees" className="flex items-center justify-between p-3 rounded-lg border border-border bg-slate-500/5 hover:bg-slate-500/10 transition-colors">
                 <div>
-                  <div className="text-xs font-bold">Document Approvals</div>
-                  <span className="text-[10px] text-muted-foreground">{kpis.pending_document_approvals} reviews assigned</span>
+                  <div className="text-xs font-bold">View Team Roster</div>
+                  <span className="text-[10px] text-muted-foreground">Check assigned staff members</span>
                 </div>
-                <div className="bg-amber-500/10 text-amber-400 text-xs px-2 py-0.5 rounded border border-amber-500/30">Review</div>
+                <ArrowRight className="h-4 w-4 text-muted-foreground" />
               </Link>
             </div>
           </div>
@@ -284,82 +234,64 @@ export default function DashboardPage() {
 
   // Render Employee Dashboard
   if (dashboardData) {
-    const { today_attendance, assigned_projects, production_summary, recent_documents } = dashboardData;
+    const { today_attendance, assigned_projects } = dashboardData;
     return (
       <div className="space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
             <h1 className="text-3xl font-extrabold text-foreground tracking-tight">Welcome back, {user?.full_name}</h1>
-            <p className="text-sm text-muted-foreground mt-1">Here is your shift health and project status for today.</p>
+            <p className="text-sm text-muted-foreground mt-1">Your assigned engineering projects for today.</p>
           </div>
           <div className="flex items-center gap-3 p-3 rounded-xl border border-border bg-card">
             <Clock className="text-brand-400 h-5 w-5" />
             <div>
-              <div className="text-xs text-muted-foreground uppercase">Shift status</div>
-              <div className="text-xs font-bold text-foreground">{today_attendance.status}</div>
+              <div className="text-xs text-muted-foreground uppercase">Status</div>
+              <div className="text-xs font-bold text-foreground">{today_attendance?.status || "Active"}</div>
             </div>
           </div>
         </div>
 
         {/* KPIs */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {[
-            { label: "Assigned Projects", value: assigned_projects.length, icon: FolderKanban, color: "text-emerald-400 bg-emerald-500/10" },
-            { label: "Total Sheets Detailing", value: production_summary.total_quantity, icon: Factory, color: "text-brand-400 bg-brand-500/10" },
-            { label: "Total Approved Tonnage", value: `${production_summary.total_tonnage} MT`, icon: Activity, color: "text-purple-400 bg-purple-500/10" },
-          ].map((card, idx) => (
-            <div key={idx} className="rounded-xl border border-border bg-card p-5 shadow-sm flex items-center justify-between">
-              <div>
-                <span className="text-xs text-muted-foreground font-semibold uppercase tracking-wider">{card.label}</span>
-                <div className="text-2xl font-bold text-foreground mt-1">{card.value}</div>
-              </div>
-              <div className={cn("h-10 w-10 rounded-lg flex items-center justify-center shrink-0", card.color)}>
-                <card.icon className="h-5 w-5" />
-              </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="rounded-xl border border-border bg-card p-5 shadow-sm flex items-center justify-between">
+            <div>
+              <span className="text-xs text-muted-foreground font-semibold uppercase tracking-wider">Assigned Projects</span>
+              <div className="text-2xl font-bold text-foreground mt-1">{assigned_projects.length}</div>
             </div>
-          ))}
-        </div>
-
-        {/* Assigned Projects & Documents */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Projects */}
-          <div className="bg-card border border-border rounded-xl p-5 space-y-3">
-            <h3 className="text-sm font-bold text-foreground">Assigned Projects</h3>
-            <div className="space-y-2">
-              {assigned_projects.length === 0 ? (
-                <div className="py-8 text-center text-xs text-muted-foreground">No active assignments.</div>
-              ) : (
-                assigned_projects.map((p: any, idx: number) => (
-                  <div key={idx} className="flex items-center justify-between p-2.5 rounded-lg bg-slate-500/5 border border-border">
-                    <div>
-                      <div className="text-xs font-bold text-foreground">{p.project_name}</div>
-                      <div className="text-[10px] text-muted-foreground mt-0.5">{p.project_code} • {p.role}</div>
-                    </div>
-                    <span className="text-[10px] font-bold bg-emerald-500/10 text-emerald-400 px-2 py-0.5 rounded border border-emerald-500/20">{p.allocation}%</span>
-                  </div>
-                ))
-              )}
+            <div className="h-10 w-10 rounded-lg flex items-center justify-center shrink-0 text-emerald-400 bg-emerald-500/10">
+              <FolderKanban className="h-5 w-5" />
             </div>
           </div>
-
-          {/* Recent Documents */}
-          <div className="bg-card border border-border rounded-xl p-5 space-y-3 lg:col-span-2">
-            <h3 className="text-sm font-bold text-foreground">Recent Documents & Revisions</h3>
-            <div className="space-y-2">
-              {recent_documents.length === 0 ? (
-                <div className="py-8 text-center text-xs text-muted-foreground">No recent documents uploaded.</div>
-              ) : (
-                recent_documents.map((doc: any, idx: number) => (
-                  <div key={idx} className="flex items-center justify-between p-2.5 rounded-lg bg-slate-500/5 border border-border">
-                    <div>
-                      <div className="text-xs font-bold text-foreground">{doc.title}</div>
-                      <div className="text-[10px] text-muted-foreground mt-0.5">{doc.document_number} • {doc.type}</div>
-                    </div>
-                    <span className={cn("text-[10px] font-bold px-2 py-0.5 rounded border border-border/60", doc.status === "Approved" ? "bg-emerald-500/10 text-emerald-400" : "bg-amber-500/10 text-amber-400")}>{doc.status}</span>
-                  </div>
-                ))
-              )}
+          <Link href="/projects" className="rounded-xl border border-border bg-card p-5 shadow-sm flex items-center justify-between hover:bg-slate-500/5 transition-colors">
+            <div>
+              <span className="text-xs text-muted-foreground font-semibold uppercase tracking-wider">Workspace</span>
+              <div className="text-sm font-bold text-foreground mt-1">Open My Projects</div>
             </div>
+            <ArrowRight className="h-5 w-5 text-brand-400" />
+          </Link>
+        </div>
+
+        {/* Assigned Projects */}
+        <div className="bg-card border border-border rounded-xl p-5 space-y-3">
+          <h3 className="text-sm font-bold text-foreground">Assigned Projects</h3>
+          <div className="space-y-2">
+            {assigned_projects.length === 0 ? (
+              <div className="py-8 text-center text-xs text-muted-foreground">No active project assignments.</div>
+            ) : (
+              assigned_projects.map((p: any, idx: number) => (
+                <Link
+                  key={idx}
+                  href={`/projects/${p.project_id}`}
+                  className="flex items-center justify-between p-3 rounded-lg bg-slate-500/5 border border-border hover:bg-slate-500/10 transition-colors"
+                >
+                  <div>
+                    <div className="text-xs font-bold text-foreground">{p.project_name}</div>
+                    <div className="text-[10px] text-muted-foreground mt-0.5">{p.project_code} • {p.role}</div>
+                  </div>
+                  <span className="text-[10px] font-bold bg-emerald-500/10 text-emerald-400 px-2 py-0.5 rounded border border-emerald-500/20">{p.allocation}%</span>
+                </Link>
+              ))
+            )}
           </div>
         </div>
       </div>

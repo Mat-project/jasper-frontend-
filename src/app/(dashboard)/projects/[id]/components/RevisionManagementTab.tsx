@@ -144,7 +144,7 @@ export default function RevisionManagementTab({ projectId }: { projectId: string
             }`}
           >
             <FileArchive className="w-4 h-4" />
-            Submissions &amp; Transmittal History ({submissions.length})
+            Sent History &amp; Batches ({submissions.length})
           </button>
           <button
             type="button"
@@ -156,14 +156,14 @@ export default function RevisionManagementTab({ projectId }: { projectId: string
             }`}
           >
             <Layers className="w-4 h-4" />
-            Technical Version Comparison (v{activeVersion || 1})
+            Compare Versions (v{activeVersion || 1})
           </button>
         </div>
 
         <p className="text-xs text-slate-400">
           {activeTab === 'submissions'
-            ? 'Track package batches and dispatch statuses.'
-            : 'Compare changes between consecutive register releases.'}
+            ? 'See uploaded batches and whether their emails were sent.'
+            : 'See drawings added, removed, or updated between versions.'}
         </p>
       </div>
 
@@ -173,10 +173,10 @@ export default function RevisionManagementTab({ projectId }: { projectId: string
           <div className="p-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
             <div>
               <h3 className="font-bold text-slate-800 text-sm">
-                Project Submissions &amp; Dispatch Log
+                Uploaded Batches &amp; Email History
               </h3>
               <p className="text-xs text-slate-500 mt-0.5">
-                Every uploaded batch with its corresponding transmittal mail reference and status.
+                Every uploaded batch with its email status and mail reference.
               </p>
             </div>
             <span className="text-xs font-semibold px-2.5 py-1 bg-slate-100 text-slate-700 rounded-md">

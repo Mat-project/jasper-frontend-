@@ -34,12 +34,7 @@ interface NavItem {
 
 // Prefetch functions to populate browser/api cache on hover
 const triggerPrefetch = (href: string) => {
-  if (href === "/payroll") {
-    import("@/lib/api/payroll").then((api) => {
-      api.getPayslips().catch(() => null);
-      api.getSalaryStructures().catch(() => null);
-    });
-  } else if (href === "/projects") {
+  if (href === "/projects") {
     import("@/lib/api/projects").then((api) => {
       api.getProjects().catch(() => null);
     });
@@ -183,27 +178,9 @@ export function Sidebar() {
         { label: "Departments", href: "/masters/departments", icon: Building },
         { label: "Sections", href: "/masters/sections", icon: Layers },
         { label: "Roles", href: "/masters/roles", icon: ShieldCheck },
-        // { label: "Drawing Categories", href: "/masters/drawing-categories", icon: Tags }, // Disabled per client priority
       ],
     },
     { label: "Projects", href: "/projects", icon: FolderKanban },
-    // { label: "Commercial", href: "/commercial", icon: DollarSign }, // Disabled per client priority
-    // { label: "Attendance", href: "/attendance", icon: Clock }, // Disabled per client request
-    // { label: "Payroll", href: "/payroll", icon: CreditCard }, // Disabled per client priority
-    /*
-    {
-      label: "Production",
-      icon: Factory,
-      subItems: [
-        { label: "Production Entry", href: "/production/entry", icon: ClipboardSignature },
-        { label: "Production Approval", href: "/production/approval", icon: FileCheck2 },
-        { label: "Production History", href: "/production/history", icon: History },
-      ],
-    },
-    { label: "Documents", href: "/documents", icon: FileText },
-    { label: "Revisions", href: "/revisions", icon: GitBranch },
-    { label: "Reports", href: "/reports", icon: BarChart3 },
-    */
     {
       label: "Administration",
       icon: Shield,
@@ -217,24 +194,23 @@ export function Sidebar() {
   const navItems = useMemo(() => {
     const hasRoleIn = (rolesList: string[]) => rolesList.some(r => r.toLowerCase() === roleName.toLowerCase());
 
+    const isAdminConsole = hasRoleIn(["System Admin", "Managing Director"]);
     const isGlobal = hasRoleIn(["System Admin", "Managing Director", "Operations Manager", "Technical Manager", "Document Controller", "Admin"]);
     const isManager = hasRoleIn(["Project Manager", "Section Manager", "Assistant Section Manager", "Manager", "HR"]);
     const isEmployee = hasRoleIn(["Draftsman", "Checker", "Data Entry Operator"]);
 
     const filtered = allNavItems.filter((item) => {
-      // 1. Global Admin and Executives see everything
+      // Administration matches backend IsEOMSAdmin strictly (System Admin / Managing Director)
+      if (item.label === "Administration") return isAdminConsole;
+
       if (isGlobal) return true;
 
-      // 2. Managers see specific modules, but restricted in Masters and no Administration
       if (isManager) {
-        const allowedManager = ["Dashboard", "Masters", "Projects", "Commercial", "Attendance", "Payroll", "Reports"];
-        return allowedManager.includes(item.label);
+        return ["Dashboard", "Masters", "Projects"].includes(item.label);
       }
 
-      // 3. Employees see basic tracking
       if (isEmployee) {
-        const allowedEmployee = ["Dashboard", "Attendance"];
-        return allowedEmployee.includes(item.label);
+        return ["Dashboard", "Projects"].includes(item.label);
       }
 
       return false;

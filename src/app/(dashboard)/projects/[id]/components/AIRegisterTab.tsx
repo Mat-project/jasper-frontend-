@@ -265,18 +265,18 @@ export default function AIRegisterTab({
             <span className="text-slate-300">→</span>
             <button
               type="button"
-              onClick={() => onNavigateTab?.("Review")}
+              onClick={() => onNavigateTab?.("Transmittals")}
               className="px-2.5 py-1 rounded-full bg-slate-50 hover:bg-blue-50 text-slate-600 hover:text-blue-700 border border-slate-200 transition-colors cursor-pointer"
             >
-              3. Check Register
+              3. Send Email
             </button>
             <span className="text-slate-300">→</span>
             <button
               type="button"
-              onClick={() => onNavigateTab?.("Transmittals")}
+              onClick={() => onNavigateTab?.("Review")}
               className="px-2.5 py-1 rounded-full bg-slate-50 hover:bg-blue-50 text-slate-600 hover:text-blue-700 border border-slate-200 transition-colors cursor-pointer"
             >
-              4. Send Email
+              4. Check Register
             </button>
           </div>
         </div>

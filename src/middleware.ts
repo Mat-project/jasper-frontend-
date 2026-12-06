@@ -7,7 +7,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
 const PUBLIC_ROUTES = ["/login", "/forgot-password", "/reset-password"];
-const PROTECTED_PREFIX = ["/dashboard", "/employees", "/projects", "/attendance"];
+const PROTECTED_PREFIX = ["/dashboard", "/projects", "/masters", "/admin"];
 
 export function middleware(request: NextRequest): NextResponse {
   const { pathname } = request.nextUrl;

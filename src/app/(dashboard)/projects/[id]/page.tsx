@@ -219,8 +219,8 @@ function ProjectDetailsContent({
   const tabs = [
     { id: "Extraction", label: "1. Upload Files" },
     { id: "Relationships", label: "2. Match Drawings & BBS" },
-    { id: "Review", label: "3. Check Register" },
-    { id: "Transmittals", label: "4. Send Email" },
+    { id: "Transmittals", label: "3. Send Email" },
+    { id: "Review", label: "4. Check Register" },
     { id: "Revisions", label: "5. Past Versions" }
   ] as const;
 
