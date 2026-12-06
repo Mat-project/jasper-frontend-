@@ -178,11 +178,30 @@ export default function AIRegisterTab({ project }: { project: any }) {
       <ActiveSubmissionBanner />
 
       <div className="p-6 bg-white rounded-xl border border-gray-200 shadow-sm">
-        <div className="mb-6 border-b border-gray-100 pb-4">
-          <h2 className="text-xl font-bold text-gray-900">AI Register Automation</h2>
-          <p className="text-slate-500 text-sm mt-1">
-            Upload one or multiple ZIP packages containing engineering drawings and BBS for automated processing.
-          </p>
+        <div className="mb-6 border-b border-gray-100 pb-4 space-y-3">
+          <div>
+            <h2 className="text-xl font-bold text-gray-900">AI Register Automation</h2>
+            <p className="text-slate-500 text-sm mt-1">
+              Upload one or multiple ZIP / RAR packages containing engineering drawings and BBS schedules for automated extraction.
+            </p>
+          </div>
+          <div className="flex items-center gap-2 text-[11px] font-semibold text-slate-600 flex-wrap">
+            <span className="px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
+              1. Upload ZIP / RAR
+            </span>
+            <span className="text-slate-300">→</span>
+            <span className="px-2.5 py-1 rounded-full bg-slate-50 text-slate-600 border border-slate-200">
+              2. Confirm Drawing Links
+            </span>
+            <span className="text-slate-300">→</span>
+            <span className="px-2.5 py-1 rounded-full bg-slate-50 text-slate-600 border border-slate-200">
+              3. Review Register
+            </span>
+            <span className="text-slate-300">→</span>
+            <span className="px-2.5 py-1 rounded-full bg-slate-50 text-slate-600 border border-slate-200">
+              4. Send Email
+            </span>
+          </div>
         </div>
 
         {isProcessing ? (
