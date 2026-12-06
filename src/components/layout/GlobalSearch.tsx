@@ -9,6 +9,8 @@ interface SearchResult {
   id: string;
   project_id: string;
   project_name: string;
+  submission_id?: string | null;
+  submission_no?: string | null;
   register: string;
   register_version: string;
   document_type: string;
@@ -114,7 +116,8 @@ export function GlobalSearch() {
     setQuery("");
     // result.id is in format "{row_id}-{type}"
     const rowId = result.id.split('-')[0];
-    router.push(`/projects/${result.project_id}?tab=Review&row=${rowId}`);
+    const subQuery = result.submission_id ? `&sub=${encodeURIComponent(result.submission_id)}` : "";
+    router.push(`/projects/${result.project_id}?tab=Review&row=${rowId}${subQuery}`);
   };
 
   return (
@@ -194,11 +197,19 @@ export function GlobalSearch() {
                         <p className="text-xs text-muted-foreground truncate font-mono">
                           {result.file_name}
                         </p>
-                        <div className="flex items-center gap-3 mt-2 text-[11px] text-muted-foreground/80 font-medium">
+                        <div className="flex items-center gap-3 mt-2 text-[11px] text-muted-foreground/80 font-medium flex-wrap">
                           <div className="flex items-center gap-1">
                             <FolderKanban className="h-3 w-3" />
                             {result.project_name}
                           </div>
+                          {result.submission_no && (
+                            <>
+                              <span>•</span>
+                              <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 font-mono text-[10px] font-bold">
+                                {result.submission_no}
+                              </span>
+                            </>
+                          )}
                           <span>•</span>
                           <div>{result.register} ({result.register_version})</div>
                         </div>

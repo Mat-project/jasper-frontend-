@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
+import { useSearchParams } from "next/navigation";
 import {
   CheckCircle2,
   AlertTriangle,
@@ -117,6 +118,9 @@ export default function RegisterReview({
 
   // Shared workspace context
   const { activeSubmissionId: sharedActiveSubmissionId } = useProjectWorkspace();
+  const searchParams = useSearchParams();
+  const pinnedSubParam = searchParams.get("sub");
+  const targetRowParam = searchParams.get("row");
 
   // Submissions (ZIP Batches) for filtering
   const [selectedSubmission, setSelectedSubmission] = useState("");
@@ -134,22 +138,44 @@ export default function RegisterReview({
     setDeletedIds([]);
   }, [rows]);
 
-  // Default the local selector to the shared active submission.
+  // Honor explicit ?sub=<zip_package_id> deep-link from Global Search without mutating active workspace
   useEffect(() => {
+    if (pinnedSubParam) {
+      setSelectedSubmission(pinnedSubParam);
+    }
+  }, [pinnedSubParam]);
+
+  // Scroll & highlight ?row=<id> once RegisterReview renders matching rows
+  useEffect(() => {
+    if (!targetRowParam || editableRows.length === 0) return;
+    const timer = setTimeout(() => {
+      const el = document.getElementById(`row-${targetRowParam}`);
+      if (el) {
+        el.scrollIntoView({ behavior: "smooth", block: "center" });
+        el.classList.add("ring-2", "ring-blue-400", "bg-blue-50/50");
+        setTimeout(() => el.classList.remove("ring-2", "ring-blue-400", "bg-blue-50/50"), 3500);
+      }
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [targetRowParam, selectedSubmission, editableRows.length]);
+
+  // Default the local selector to the shared active submission (unless ?sub= was requested).
+  useEffect(() => {
+    if (pinnedSubParam) return;
     const sharedId = sharedActiveSubmissionId || activeSubmissionId;
     if (sharedId && !selectedSubmission) {
       setSelectedSubmission(sharedId);
     }
-  }, [activeSubmissionId, sharedActiveSubmissionId, selectedSubmission]);
+  }, [activeSubmissionId, sharedActiveSubmissionId, selectedSubmission, pinnedSubParam]);
 
-  // Follow the shared active submission when it changes
+  // Follow the shared active submission when it changes (unless ?sub= was requested).
   useEffect(() => {
-    if (!sharedActiveSubmissionId || submissions.length === 0) return;
+    if (pinnedSubParam || !sharedActiveSubmissionId || submissions.length === 0) return;
     const exists = submissions.some((s) => s.id === sharedActiveSubmissionId);
     if (exists && selectedSubmission !== sharedActiveSubmissionId) {
       setSelectedSubmission(sharedActiveSubmissionId);
     }
-  }, [sharedActiveSubmissionId, submissions, selectedSubmission]);
+  }, [sharedActiveSubmissionId, submissions, selectedSubmission, pinnedSubParam]);
 
   useEffect(() => {
     async function fetchSubmissions() {
